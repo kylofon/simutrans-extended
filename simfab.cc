@@ -839,6 +839,7 @@ fabrik_t::fabrik_t(loadsave_t* file) :
 	delta_t_sum = 0;
 	delta_amount = 0;
 	delta_amount_remainder = 0;
+	staffing_scaled_remainder = 0;
 	total_input = total_transit = total_output = 0;
 	sector = unknown;
 	status = nothing;
@@ -894,6 +895,7 @@ fabrik_t::fabrik_t(koord3d pos_, player_t* owner, const factory_desc_t* desc, si
 	delta_t_sum = 0;
 	delta_amount = 0;
 	delta_amount_remainder = 0;
+	staffing_scaled_remainder = 0;
 	activity_count = 0;
 	currently_producing = false;
 	transformer_connected = NULL;
@@ -2444,21 +2446,24 @@ void fabrik_t::step(uint32 delta_t)
 				}
 			}
 
+			// Scale the per-tick production budget by the staffing percentage once,
+			// outside the per-output loop and carry the remainder fraction. 
+			sint32 prod_staffed = prod;
+			if (staff_shortage)
+			{
+				const sint64 staffing = (sint64)building->get_staffing_level_percentage();
+				const sint64 numerator = (sint64)prod * staffing + (sint64)staffing_scaled_remainder;
+				prod_staffed = (sint32)(numerator / 100);
+				staffing_scaled_remainder = (uint32)(numerator % 100);
+			}
+
 			bool some_production = false;
 			// produces something
 			for (uint32 product = 0; product < output.get_count(); product++)
 			{
 				// calculate production
 				// sint32 p_menge = (sint32)scale_output_production(product, prod);
-				sint32 p_menge = prod;
-
-				if (staff_shortage)
-				{
-					// Do not reduce production unless the staff numbers
-					// are below the shortage threshold.
-					p_menge *= building->get_staffing_level_percentage();
-					p_menge /= 100;
-				}
+				sint32 p_menge = prod_staffed;
 
 				const sint32 menge_out = p_menge < min_menge ? p_menge : min_menge;  // production smaller than possible due to consumption
 				if (menge_out > consumed_menge) {

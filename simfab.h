@@ -624,6 +624,9 @@ private:
 	// production remainder when scaled to PRODUCTION_DELTA_T. added back next step to eliminate cumulative error
 	uint32 delta_amount_remainder;
 
+	// Carry fractional production lost when scaling for staff shortage.
+	uint32 staffing_scaled_remainder;
+
 	// number of rounds where there is active production or consumption
 	uint8 activity_count;
 
